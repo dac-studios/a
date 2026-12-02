@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="bg"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Давид Чолаков - Рожден Ден</title>
+<style>
+body{font-family:sans-serif;text-align:center;background:#1a0b2e;color:white;margin:0;padding:20px}
+.card{background:#2d1b4e;max-width:420px;margin:auto;padding:25px;border-radius:20px}
+h1{font-size:32px;margin:5px} .big{font-size:50px}
+input{width:90%;padding:12px;border-radius:10px;border:0;margin:8px 0}
+button{padding:12px 20px;border:0;border-radius:10px;background:#ffcc00;font-weight:bold;cursor:pointer;margin:5px}
+.list{text-align:left;background:white;color:black;padding:12px;border-radius:10px;margin-top:15px}
+small{opacity:.7}
+</style></head><body>
+<div class="card">
+<div class="big">🎂🎈</div>
+<h1>Давид Чолаков</h1>
+<h2>РОЖДЕН ДЕН!</h2>
+<p>Здравейте, заповядайте вкъщи!</p>
+<p><b>КОГА:</b> Събота<br><b>КЪДЕ:</b> Вкъщи<br><b>ЧАС:</b> Когато се наспите ;)</p>
+<hr>
+<input id="name" placeholder="Твоето име">
+<br>
+<button onclick="send(true)">Ще дойда! 🎉</button>
+<button onclick="send(false)">Няма да мога :(</button>
+<div id="msg"></div>
+<div class="list"><b>Ще дойдат: <span id="count">0</span></b><div id="names"></div></div>
+<hr><small>Supabase настройки (за Давид)</small><br>
+<input id="url" placeholder="Supabase URL">
+<input id="key" placeholder="Supabase anon key">
+<button onclick="saveCfg()">Запази Supabase</button>
+<div id="status"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+let cfg=JSON.parse(localStorage.getItem('cfg')||'{}');
+if(cfg.url)document.getElementById('url').value=cfg.url;
+if(cfg.key)document.getElementById('key').value=cfg.key;
+let list=JSON.parse(localStorage.getItem('local')||'[]');
+function saveCfg(){cfg={url:document.getElementById('url').value.trim(),key:document.getElementById('key').value.trim()};localStorage.setItem('cfg',JSON.stringify(cfg));document.getElementById('status').innerText='Запазено!';load();}
+function client(){if(!cfg.url||!cfg.key)return null;return supabase.createClient(cfg.url,cfg.key);}
+async function load(){render();let c=client();if(!c){document.getElementById('status').innerText='Без Supabase - записва само локално. Сложи URL + Key отдолу.';return;}let r=await c.from('rsvps').select('*').order('created_at',{ascending:false});if(r.data){list=r.data.map(x=>({name:x.name,coming:x.coming}));render();}}
+function render(){let yes=list.filter(x=>x.coming);document.getElementById('count').innerText=yes.length;document.getElementById('names').innerHTML=yes.map(x=>'• '+x.name).join('<br>')||'Още никой...';}
+async function send(coming){let name=document.getElementById('name').value.trim();if(!name)return alert('Напиши името си!');let c=client();if(c){let r=await c.from('rsvps').insert({name,coming});if(r.error)return alert('Грешка в Supabase: '+r.error.message);}else{list.unshift({name,coming});localStorage.setItem('local',JSON.stringify(list));}document.getElementById('msg').innerText='Ура! Записано, '+name+'!';document.getElementById('name').value='';load();}
+load();
+</script></body></html>
